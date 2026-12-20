@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7fb0d8">
+<meta name="description" content="فضاء ثلاثي الأبعاد لا ينتهي، يُبنى من البيانات حول المشاهد أثناء المشي.">
+<title>فضاء رقمي — عالم لا ينتهي</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: linear-gradient(#4f8fd0 0%, #79aad6 34%, #a9c6dc 58%, #c8d3da 78%, #c3cfd8 100%);
+    font-family: "Noto Sans Arabic", "Noto Naskh Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+    color: #10202b;
+    -webkit-user-select: none; user-select: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #hud {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: none; z-index: 5;
+  }
+  #hud .brand {
+    background: rgba(12, 26, 36, .55); color: #f4f8fb; backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.22); border-radius: 14px;
+    padding: 7px 12px; font-size: 14px; font-weight: 700; letter-spacing: .2px;
+  }
+  #hud .brand small { display: block; font-weight: 400; font-size: 11px; opacity: .8; margin-top: 2px; }
+  #hud .row { display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+  .chip {
+    background: rgba(12, 26, 36, .45); color: #eaf2f8; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 10px; padding: 4px 9px; font-size: 11px; font-variant-numeric: tabular-nums;
+  }
+  #newseed {
+    background: rgba(12, 26, 36, .55); color: #eaf2f8; border: 1px solid rgba(255,255,255,.24);
+    border-radius: 10px; padding: 5px 10px; font-size: 11px; font-family: inherit; cursor: pointer;
+  }
+  #newseed:active { background: rgba(12, 26, 36, .8); }
+
+  #hint {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 168px);
+    background: rgba(10, 22, 30, .55); color: #f2f7fa; border-radius: 999px;
+    padding: 8px 16px; font-size: 12.5px; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.18); z-index: 6;
+    transition: opacity .6s ease; pointer-events: none;
+  }
+  #hint.gone { opacity: 0; }
+
+  #stick {
+    position: fixed; left: calc(env(safe-area-inset-left, 0px) + 20px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+    width: 128px; height: 128px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.20), rgba(10,22,30,.28) 70%);
+    border: 1.5px solid rgba(255,255,255,.42);
+    box-shadow: 0 6px 22px rgba(0,0,0,.18);
+    z-index: 7; touch-action: none;
+  }
+  #knob {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: rgba(255,255,255,.88);
+    border: 1px solid rgba(255,255,255,.9);
+    box-shadow: 0 3px 10px rgba(0,0,0,.25);
+    transition: transform .06s linear;
+    pointer-events: none;
+  }
+  #stick::after {
+    content: "تحرّك"; position: absolute; left: 0; right: 0; bottom: -20px;
+    text-align: center; font-size: 10.5px; color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+
+  #panel {
+    position: fixed; left: 10px; right: 10px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    background: rgba(9, 20, 28, .86); color: #eef5f9;
+    border: 1px solid rgba(255,255,255,.16); border-radius: 18px;
+    padding: 13px 15px 14px; z-index: 8;
+    box-shadow: 0 12px 34px rgba(0,0,0,.35);
+    transform: translateY(130%); opacity: 0;
+    transition: transform .28s ease, opacity .28s ease;
+    backdrop-filter: blur(10px);
+    max-height: 46vh; overflow: auto;
+  }
+  #panel.open { transform: translateY(0); opacity: 1; }
+  #panel .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  #p-type {
+    background: #2c6f8f; color: #eaf7ff; border-radius: 8px;
+    padding: 2px 8px; font-size: 11px;
+  }
+  #p-id { margin-inline-start: auto; font-size: 11px; opacity: .55; font-variant-numeric: tabular-nums; }
+  #p-title { margin: 0 0 6px; font-size: 17px; font-weight: 800; line-height: 1.35; }
+  #p-desc { margin: 0 0 9px; font-size: 13px; line-height: 1.65; color: #d7e3ea; }
+  #panel .meta { display: flex; gap: 12px; font-size: 11.5px; color: #a9c0cd; }
+  #panel .src {
+    margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.1);
+    font-size: 10.5px; color: #7f97a5;
+  }
+
+  #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(#4f8fd0, #a9c6dc 70%, #c3cfd8);
+    color: #fff; font-size: 15px; font-weight: 600; z-index: 20;
+    transition: opacity .5s ease; text-shadow: 0 1px 6px rgba(0,0,0,.25);
+  }
+  #loading.gone { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="brand">فضاء رقمي<small>عالم يُبنى أثناء المشي</small></div>
+  <div class="row">
+    <span class="chip" id="seedval">—</span>
+    <span class="chip" id="fps">—</span>
+    <button id="newseed" type="button">عالم جديد</button>
+  </div>
+</div>
+
+<div id="hint">اسحب بإصبعك للنظر · العصا للحركة · اقترب من مبنى لتقرأ بياناته</div>
+<div id="stick"><div id="knob"></div></div>
+
+<div id="panel" dir="rtl">
+  <div class="head"><span id="p-type"></span><span id="p-id"></span></div>
+  <h2 id="p-title"></h2>
+  <p id="p-desc"></p>
+  <div class="meta"><span id="p-area"></span><span id="p-status"></span></div>
+  <div class="src">سجل مرتبط بالمبنى · بيانات تجريبية من ملف records.json</div>
+</div>
+
+<div id="loading">جاري بناء العالم…</div>
+
+<script>
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('loading');
+    if (!el || el.classList.contains('gone')) return;
+    el.textContent = 'خطأ: ' + (e.message || 'فشل تحميل الصفحة');
+  });
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
