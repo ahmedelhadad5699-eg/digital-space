@@ -182,9 +182,9 @@ function update(dt) {
   if (world) {
     world.update(player.x, player.z);
     const near = world.nearest(player.x, player.z);
-    if (near && near.dist < 6.0) {
+    if (near && near.dist < 8.0) {
       if (near.recordId !== shownId) openRecord(near.recordId);
-    } else if (shownId !== null && (!near || near.dist > 8.5)) {
+    } else if (shownId !== null && (!near || near.dist > 11.0)) {
       closeRecord();
     }
   }
